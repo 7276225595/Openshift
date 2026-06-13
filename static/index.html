@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkyBook — Flight Booking</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #0f1b35;
+    --navy-light: #1a2d55;
+    --sky: #2563eb;
+    --sky-light: #3b82f6;
+    --sky-pale: #eff6ff;
+    --gold: #f59e0b;
+    --success: #10b981;
+    --danger: #ef4444;
+    --text: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --bg: #f8fafc;
+    --white: #ffffff;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 24px rgba(15,27,53,0.1);
+    --shadow-lg: 0 8px 40px rgba(15,27,53,0.18);
+  }
+
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 50%, #1e3a7a 100%);
+    padding: 0 2rem;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 20px rgba(0,0,0,0.3);
+  }
+  .header-inner { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { display: flex; align-items: center; gap: 10px; color: white; font-size: 1.3rem; font-weight: 700; text-decoration: none; }
+  .logo-icon { width: 36px; height: 36px; background: var(--sky); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+  .logo-icon svg { width: 20px; height: 20px; fill: white; }
+  nav { display: flex; gap: 4px; }
+  nav button { background: none; border: none; color: rgba(255,255,255,0.7); padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 0.875rem; font-weight: 500; transition: all 0.2s; }
+  nav button:hover, nav button.active { background: rgba(255,255,255,0.15); color: white; }
+
+  /* HERO */
+  .hero {
+    background: linear-gradient(160deg, var(--navy) 0%, #1e3a7a 60%, #2563eb 100%);
+    padding: 3rem 2rem 5rem;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; top: -50%; right: -10%; width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(37,99,235,0.3) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .hero-inner { max-width: 1100px; margin: 0 auto; }
+  .hero h1 { font-size: 2.5rem; font-weight: 800; color: white; line-height: 1.2; margin-bottom: 0.5rem; }
+  .hero p { color: rgba(255,255,255,0.65); font-size: 1.05rem; margin-bottom: 2rem; }
+
+  /* SEARCH CARD */
+  .search-card {
+    background: white;
+    border-radius: var(--radius);
+    padding: 1.5rem;
+    box-shadow: var(--shadow-lg);
+    position: relative; z-index: 10;
+  }
+  .trip-toggle { display: flex; gap: 4px; margin-bottom: 1.25rem; background: var(--bg); padding: 4px; border-radius: 8px; width: fit-content; }
+  .trip-toggle button { padding: 6px 16px; border: none; background: none; border-radius: 6px; cursor: pointer; font-size: 0.875rem; font-weight: 500; color: var(--text-muted); transition: all 0.2s; }
+  .trip-toggle button.active { background: white; color: var(--sky); box-shadow: 0 1px 4px rgba(0,0,0,0.12); }
+
+  .search-grid { display: grid; grid-template-columns: 1fr auto 1fr 1fr 1fr auto; gap: 12px; align-items: end; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .field input, .field select {
+    padding: 0.7rem 1rem; border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); font-size: 0.95rem; color: var(--text);
+    background: var(--bg); transition: border-color 0.2s;
+    outline: none; width: 100%;
+  }
+  .field input:focus, .field select:focus { border-color: var(--sky); background: white; }
+  .swap-btn {
+    width: 38px; height: 38px; border: 1.5px solid var(--border); border-radius: 50%;
+    background: white; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    margin-bottom: 0; transition: all 0.2s; color: var(--sky); font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .swap-btn:hover { background: var(--sky); color: white; border-color: var(--sky); transform: rotate(180deg); }
+  .search-btn {
+    padding: 0.7rem 1.8rem; background: var(--sky); color: white;
+    border: none; border-radius: var(--radius-sm); font-size: 1rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.35);
+  }
+  .search-btn:hover { background: #1d4ed8; transform: translateY(-1px); box-shadow: 0 6px 16px rgba(37,99,235,0.45); }
+  .search-btn:active { transform: translateY(0); }
+
+  /* MAIN CONTENT */
+  .main { max-width: 1100px; margin: 0 auto; padding: 2rem; }
+
+  /* RESULTS */
+  .results-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .results-header h2 { font-size: 1.15rem; font-weight: 700; }
+  .results-count { font-size: 0.875rem; color: var(--text-muted); }
+  .sort-select { padding: 6px 12px; border: 1.5px solid var(--border); border-radius: 8px; font-size: 0.875rem; background: white; cursor: pointer; outline: none; }
+
+  /* FLIGHT CARD */
+  .flight-card {
+    background: white; border: 1.5px solid var(--border);
+    border-radius: var(--radius); padding: 1.25rem 1.5rem;
+    margin-bottom: 12px; display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr auto;
+    align-items: center; gap: 1.5rem;
+    transition: all 0.2s; cursor: pointer;
+  }
+  .flight-card:hover { border-color: var(--sky-light); box-shadow: 0 4px 20px rgba(37,99,235,0.12); transform: translateY(-1px); }
+  .airline-info { display: flex; align-items: center; gap: 10px; }
+  .airline-logo { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 0.75rem; color: white; flex-shrink: 0; }
+  .airline-name { font-size: 0.875rem; font-weight: 600; color: var(--text); }
+  .flight-num { font-size: 0.75rem; color: var(--text-muted); }
+
+  .time-block { text-align: center; }
+  .time-big { font-size: 1.4rem; font-weight: 700; color: var(--text); line-height: 1; }
+  .city-code { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .route-mid { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 100px; }
+  .duration { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; }
+  .route-line { width: 100%; display: flex; align-items: center; gap: 4px; }
+  .line { flex: 1; height: 1.5px; background: var(--border); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--sky); flex-shrink: 0; }
+  .stops-label { font-size: 0.7rem; color: var(--text-muted); }
+
+  .seats-info { text-align: center; }
+  .seats-num { font-size: 1rem; font-weight: 700; color: var(--text); }
+  .seats-label { font-size: 0.7rem; color: var(--text-muted); }
+  .seats-low { color: var(--danger) !important; }
+
+  .price-block { text-align: right; }
+  .price-big { font-size: 1.5rem; font-weight: 800; color: var(--text); }
+  .price-note { font-size: 0.75rem; color: var(--text-muted); }
+  .class-badge {
+    display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin-top: 4px;
+  }
+  .class-Economy { background: #eff6ff; color: var(--sky); }
+  .class-Business { background: #fffbeb; color: #b45309; }
+
+  .book-btn {
+    padding: 0.6rem 1.2rem; background: var(--sky); color: white;
+    border: none; border-radius: 8px; font-size: 0.875rem; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; white-space: nowrap;
+  }
+  .book-btn:hover { background: #1d4ed8; }
+
+  /* EMPTY STATE */
+  .empty-state { text-align: center; padding: 4rem 2rem; color: var(--text-muted); }
+  .empty-state .icon { font-size: 3.5rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-size: 1.1rem; color: var(--text); margin-bottom: 0.5rem; }
+
+  /* LOADING */
+  .loading { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 3rem; color: var(--text-muted); }
+  .spinner { width: 28px; height: 28px; border: 3px solid var(--border); border-top-color: var(--sky); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* MODAL */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 999; padding: 1rem;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: auto; }
+  .modal {
+    background: white; border-radius: 16px; padding: 0;
+    width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto;
+    transform: translateY(20px); transition: transform 0.2s;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.25);
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+
+  .modal-header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+    padding: 1.5rem; border-radius: 16px 16px 0 0; color: white;
+  }
+  .modal-header h2 { font-size: 1.2rem; font-weight: 700; }
+  .modal-header p { color: rgba(255,255,255,0.65); font-size: 0.875rem; margin-top: 4px; }
+  .modal-body { padding: 1.5rem; }
+
+  .flight-summary {
+    background: var(--sky-pale); border: 1.5px solid #bfdbfe;
+    border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.25rem;
+  }
+  .flight-summary-row { display: flex; justify-content: space-between; align-items: center; }
+  .flight-summary h3 { font-size: 1rem; font-weight: 700; }
+  .flight-summary .route { font-size: 0.875rem; color: var(--text-muted); }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+  .form-field { display: flex; flex-direction: column; gap: 6px; }
+  .form-field.full { grid-column: 1 / -1; }
+  .form-field label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); }
+  .form-field input, .form-field select {
+    padding: 0.65rem 0.9rem; border: 1.5px solid var(--border);
+    border-radius: 8px; font-size: 0.9rem; color: var(--text); outline: none; transition: border-color 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: var(--sky); }
+  .form-field input.error { border-color: var(--danger); }
+
+  .price-breakdown { border-top: 1px solid var(--border); margin-top: 1rem; padding-top: 1rem; }
+  .price-row { display: flex; justify-content: space-between; font-size: 0.875rem; margin-bottom: 6px; color: var(--text-muted); }
+  .price-row.total { color: var(--text); font-weight: 700; font-size: 1rem; border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+
+  .modal-footer { display: flex; gap: 10px; padding: 1rem 1.5rem; border-top: 1px solid var(--border); }
+  .btn-cancel { flex: 1; padding: 0.7rem; border: 1.5px solid var(--border); background: white; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; color: var(--text-muted); transition: all 0.2s; }
+  .btn-cancel:hover { border-color: var(--text-muted); }
+  .btn-confirm { flex: 2; padding: 0.7rem; background: var(--sky); color: white; border: none; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; transition: all 0.2s; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+  .btn-confirm:hover { background: #1d4ed8; }
+  .btn-confirm:disabled { background: var(--border); color: var(--text-muted); box-shadow: none; cursor: not-allowed; }
+
+  /* SUCCESS */
+  .success-card {
+    background: white; border-radius: 16px; padding: 2.5rem; text-align: center;
+    max-width: 480px; margin: 0 auto; box-shadow: var(--shadow-lg);
+  }
+  .success-icon { width: 72px; height: 72px; background: #dcfce7; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.25rem; }
+  .success-icon svg { width: 36px; height: 36px; color: var(--success); }
+  .ticket {
+    background: var(--bg); border: 1.5px dashed var(--border);
+    border-radius: 12px; padding: 1.25rem; margin: 1.5rem 0; text-align: left;
+  }
+  .ticket-row { display: flex; justify-content: space-between; margin-bottom: 10px; font-size: 0.875rem; }
+  .ticket-label { color: var(--text-muted); }
+  .ticket-value { font-weight: 600; }
+  .booking-id { font-size: 1.3rem; font-weight: 800; color: var(--sky); letter-spacing: 0.05em; }
+
+  /* BOOKINGS PAGE */
+  .booking-item {
+    background: white; border: 1.5px solid var(--border); border-radius: var(--radius);
+    padding: 1.25rem; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center;
+  }
+  .booking-status { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+  .status-Confirmed { background: #dcfce7; color: #15803d; }
+
+  /* AIRLINE COLORS */
+  .logo-ai { background: linear-gradient(135deg, #dc2626, #991b1b); }
+  .logo-6e { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .logo-sg { background: linear-gradient(135deg, #d97706, #b45309); }
+  .logo-uk { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+
+  @media (max-width: 768px) {
+    .search-grid { grid-template-columns: 1fr; }
+    .swap-btn { display: none; }
+    .flight-card { grid-template-columns: 1fr; gap: 0.75rem; }
+    .form-row { grid-template-columns: 1fr; }
+    .hero h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a class="logo" href="#">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>
+      </div>
+      SkyBook
+    </a>
+    <nav>
+      <button class="active" onclick="showPage('search')">Search Flights</button>
+      <button onclick="showPage('bookings')">My Bookings</button>
+    </nav>
+  </div>
+</header>
+
+<!-- SEARCH PAGE -->
+<div id="page-search">
+  <div class="hero">
+    <div class="hero-inner">
+      <h1>Where are you flying?</h1>
+      <p>Search hundreds of flights across all major Indian airports</p>
+      <div class="search-card">
+        <div class="trip-toggle">
+          <button class="active">One Way</button>
+          <button>Round Trip</button>
+        </div>
+        <div class="search-grid">
+          <div class="field">
+            <label>From</label>
+            <select id="from-airport">
+              <option value="">Select origin</option>
+            </select>
+          </div>
+          <button class="swap-btn" onclick="swapAirports()" title="Swap airports">⇄</button>
+          <div class="field">
+            <label>To</label>
+            <select id="to-airport">
+              <option value="">Select destination</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="travel-date">
+          </div>
+          <div class="field">
+            <label>Passengers</label>
+            <select id="passengers">
+              <option value="1">1 Adult</option>
+              <option value="2">2 Adults</option>
+              <option value="3">3 Adults</option>
+              <option value="4">4 Adults</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Class</label>
+            <select id="travel-class">
+              <option value="Any">Any Class</option>
+              <option value="Economy">Economy</option>
+              <option value="Business">Business</option>
+            </select>
+          </div>
+          <button class="search-btn" onclick="searchFlights()">🔍 Search</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="main" id="results-section" style="display:none">
+    <div class="results-header">
+      <div>
+        <h2 id="results-title">Flights</h2>
+        <div class="results-count" id="results-count"></div>
+      </div>
+      <select class="sort-select" onchange="sortFlights(this.value)">
+        <option value="price">Sort: Cheapest first</option>
+        <option value="departure">Sort: Earliest departure</option>
+        <option value="duration">Sort: Shortest duration</option>
+      </select>
+    </div>
+    <div id="flights-list"></div>
+  </div>
+</div>
+
+<!-- BOOKINGS PAGE -->
+<div id="page-bookings" style="display:none">
+  <div class="main">
+    <h2 style="margin-bottom:1.5rem;font-size:1.3rem;font-weight:700">My Bookings</h2>
+    <div id="bookings-list"></div>
+  </div>
+</div>
+
+<!-- BOOKING MODAL -->
+<div class="modal-overlay" id="booking-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>Complete your booking</h2>
+      <p id="modal-route-label">Route details</p>
+    </div>
+    <div class="modal-body">
+      <div class="flight-summary" id="modal-flight-summary"></div>
+      <div class="form-row">
+        <div class="form-field full">
+          <label>Full Name (as on ID)</label>
+          <input type="text" id="passenger-name" placeholder="Vaibhav Vishal">
+        </div>
+        <div class="form-field full">
+          <label>Email Address</label>
+          <input type="email" id="passenger-email" placeholder="you@example.com">
+        </div>
+        <div class="form-field">
+          <label>Phone Number</label>
+          <input type="tel" id="passenger-phone" placeholder="+91 98765 43210">
+        </div>
+        <div class="form-field">
+          <label>Seats</label>
+          <select id="booking-seats">
+            <option value="1">1 seat</option>
+            <option value="2">2 seats</option>
+            <option value="3">3 seats</option>
+            <option value="4">4 seats</option>
+          </select>
+        </div>
+      </div>
+      <div class="price-breakdown" id="price-breakdown"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-confirm" onclick="confirmBooking()">Confirm & Pay →</button>
+    </div>
+  </div>
+</div>
+
+<!-- SUCCESS MODAL -->
+<div class="modal-overlay" id="success-modal">
+  <div class="modal">
+    <div class="modal-body" style="padding:2rem">
+      <div class="success-card" style="box-shadow:none;padding:1rem">
+        <div class="success-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path d="M20 6L9 17l-5-5"/>
+          </svg>
+        </div>
+        <h2 style="font-size:1.4rem;font-weight:800;margin-bottom:0.5rem">Booking Confirmed!</h2>
+        <p style="color:var(--text-muted);font-size:0.9rem">Your e-ticket has been sent to your email</p>
+        <div class="ticket" id="success-ticket"></div>
+        <button class="btn-confirm" style="width:100%" onclick="closeSuccess()">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let airports = [];
+let currentFlights = [];
+let selectedFlight = null;
+
+async function init() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('travel-date').value = today;
+  document.getElementById('travel-date').min = today;
+
+  try {
+    const res = await fetch('/api/airports');
+    airports = await res.json();
+    const fromSel = document.getElementById('from-airport');
+    const toSel = document.getElementById('to-airport');
+    airports.forEach(a => {
+      fromSel.innerHTML += `<option value="${a.code}">${a.code} — ${a.city}</option>`;
+      toSel.innerHTML += `<option value="${a.code}">${a.code} — ${a.city}</option>`;
+    });
+    fromSel.value = 'DEL';
+    toSel.value = 'BOM';
+  } catch(e) { console.error(e); }
+}
+
+function swapAirports() {
+  const f = document.getElementById('from-airport');
+  const t = document.getElementById('to-airport');
+  [f.value, t.value] = [t.value, f.value];
+}
+
+async function searchFlights() {
+  const from = document.getElementById('from-airport').value;
+  const to = document.getElementById('to-airport').value;
+  if (!from || !to) { alert('Please select origin and destination.'); return; }
+  if (from === to) { alert('Origin and destination cannot be the same.'); return; }
+
+  const section = document.getElementById('results-section');
+  section.style.display = 'block';
+  document.getElementById('flights-list').innerHTML = '<div class="loading"><div class="spinner"></div><span>Searching flights...</span></div>';
+
+  try {
+    const res = await fetch('/api/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from, to,
+        date: document.getElementById('travel-date').value,
+        seats: parseInt(document.getElementById('passengers').value),
+        class: document.getElementById('travel-class').value
+      })
+    });
+    const data = await res.json();
+    currentFlights = data.flights || [];
+    renderFlights(from, to, data.count);
+  } catch(e) {
+    document.getElementById('flights-list').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><h3>Could not connect to server</h3><p>Make sure the Go server is running on :8080</p></div>';
+  }
+}
+
+function renderFlights(from, to, count) {
+  const fromCity = airports.find(a => a.code === from)?.city || from;
+  const toCity = airports.find(a => a.code === to)?.city || to;
+  document.getElementById('results-title').textContent = `${fromCity} → ${toCity}`;
+  document.getElementById('results-count').textContent = count === 0 ? 'No flights found' : `${count} flight${count>1?'s':''} available`;
+
+  if (!currentFlights || currentFlights.length === 0) {
+    document.getElementById('flights-list').innerHTML = `
+      <div class="empty-state">
+        <div class="icon">✈️</div>
+        <h3>No flights found</h3>
+        <p>Try a different route or travel class</p>
+      </div>`;
+    return;
+  }
+  document.getElementById('flights-list').innerHTML = currentFlights.map(f => flightCardHTML(f)).join('');
+  section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function airlineInitials(name) {
+  return name.split(' ').map(w=>w[0]).join('').slice(0,2);
+}
+
+function airlineClass(name) {
+  const n = name.toLowerCase();
+  if (n.includes('indigo')) return 'logo-6e';
+  if (n.includes('spice')) return 'logo-sg';
+  if (n.includes('vistara')) return 'logo-uk';
+  return 'logo-ai';
+}
+
+function flightCardHTML(f) {
+  const seatsClass = f.seats <= 10 ? 'seats-low' : '';
+  const seatsText = f.seats <= 10 ? `${f.seats} left!` : `${f.seats} seats`;
+  return `
+  <div class="flight-card" onclick="openBookingModal('${f.id}')">
+    <div class="airline-info">
+      <div class="airline-logo ${airlineClass(f.airline)}">${airlineInitials(f.airline)}</div>
+      <div>
+        <div class="airline-name">${f.airline}</div>
+        <div class="flight-num">${f.id}</div>
+      </div>
+    </div>
+    <div class="time-block">
+      <div class="time-big">${f.departure_time}</div>
+      <div class="city-code">${f.from}</div>
+    </div>
+    <div class="route-mid">
+      <div class="duration">${f.duration}</div>
+      <div class="route-line">
+        <div class="dot"></div>
+        <div class="line"></div>
+        <div class="dot"></div>
+      </div>
+      <div class="stops-label">${f.stops === 0 ? 'Non-stop' : f.stops + ' stop'}</div>
+    </div>
+    <div class="time-block">
+      <div class="time-big">${f.arrival_time}</div>
+      <div class="city-code">${f.to}</div>
+    </div>
+    <div class="seats-info">
+      <div class="seats-num ${seatsClass}">${seatsText}</div>
+      <div class="seats-label">available</div>
+      <span class="class-badge class-${f.class}">${f.class}</span>
+    </div>
+    <div class="price-block">
+      <div class="price-big">₹${f.price.toLocaleString('en-IN')}</div>
+      <div class="price-note">per person</div>
+      <button class="book-btn" onclick="event.stopPropagation();openBookingModal('${f.id}')">Book Now</button>
+    </div>
+  </div>`;
+}
+
+function sortFlights(by) {
+  if (!currentFlights) return;
+  const sorted = [...currentFlights];
+  if (by === 'price') sorted.sort((a,b) => a.price - b.price);
+  if (by === 'departure') sorted.sort((a,b) => a.departure_time.localeCompare(b.departure_time));
+  if (by === 'duration') sorted.sort((a,b) => a.duration.localeCompare(b.duration));
+  document.getElementById('flights-list').innerHTML = sorted.map(f => flightCardHTML(f)).join('');
+}
+
+function openBookingModal(flightId) {
+  selectedFlight = currentFlights.find(f => f.id === flightId);
+  if (!selectedFlight) return;
+
+  document.getElementById('modal-route-label').textContent = `${selectedFlight.from} → ${selectedFlight.to} · ${selectedFlight.airline}`;
+
+  document.getElementById('modal-flight-summary').innerHTML = `
+    <div class="flight-summary-row">
+      <div>
+        <h3>${selectedFlight.departure_time} → ${selectedFlight.arrival_time}</h3>
+        <div class="route">${selectedFlight.from} to ${selectedFlight.to} · ${selectedFlight.duration} · ${selectedFlight.stops === 0 ? 'Non-stop' : selectedFlight.stops + ' stop'}</div>
+      </div>
+      <div style="text-align:right">
+        <div style="font-size:1.1rem;font-weight:800;color:var(--sky)">₹${selectedFlight.price.toLocaleString('en-IN')}</div>
+        <div style="font-size:0.75rem;color:var(--text-muted)">per person</div>
+      </div>
+    </div>`;
+
+  updatePriceBreakdown();
+  document.getElementById('booking-modal').classList.add('open');
+  document.getElementById('passenger-name').focus();
+}
+
+function updatePriceBreakdown() {
+  if (!selectedFlight) return;
+  const seats = parseInt(document.getElementById('booking-seats').value) || 1;
+  const base = selectedFlight.price * seats;
+  const tax = Math.round(base * 0.05);
+  const total = base + tax;
+
+  document.getElementById('price-breakdown').innerHTML = `
+    <div class="price-row"><span>Base fare × ${seats}</span><span>₹${base.toLocaleString('en-IN')}</span></div>
+    <div class="price-row"><span>Taxes & fees (5%)</span><span>₹${tax.toLocaleString('en-IN')}</span></div>
+    <div class="price-row total"><span>Total</span><span>₹${total.toLocaleString('en-IN')}</span></div>`;
+}
+
+document.getElementById('booking-seats').addEventListener('change', updatePriceBreakdown);
+
+function closeModal() {
+  document.getElementById('booking-modal').classList.remove('open');
+  document.getElementById('passenger-name').value = '';
+  document.getElementById('passenger-email').value = '';
+  document.getElementById('passenger-phone').value = '';
+}
+
+async function confirmBooking() {
+  const name = document.getElementById('passenger-name').value.trim();
+  const email = document.getElementById('passenger-email').value.trim();
+  const seats = parseInt(document.getElementById('booking-seats').value);
+
+  if (!name) { document.getElementById('passenger-name').classList.add('error'); document.getElementById('passenger-name').focus(); return; }
+  if (!email || !email.includes('@')) { document.getElementById('passenger-email').classList.add('error'); document.getElementById('passenger-email').focus(); return; }
+
+  document.getElementById('passenger-name').classList.remove('error');
+  document.getElementById('passenger-email').classList.remove('error');
+
+  const btn = document.querySelector('.btn-confirm');
+  btn.disabled = true;
+  btn.textContent = 'Processing...';
+
+  try {
+    const res = await fetch('/api/book', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ flight_id: selectedFlight.id, passenger_name: name, email: email, seats: seats })
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+      closeModal();
+      showSuccess(data);
+    } else {
+      alert('Booking failed: ' + (data.error || 'Unknown error'));
+    }
+  } catch(e) {
+    alert('Connection error. Is the server running?');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Confirm & Pay →';
+  }
+}
+
+function showSuccess(data) {
+  const b = data.booking;
+  const f = data.flight;
+  const base = f.price * b.seats;
+  const tax = Math.round(base * 0.05);
+
+  document.getElementById('success-ticket').innerHTML = `
+    <div class="ticket-row"><span class="ticket-label">Booking ID</span><span class="ticket-value booking-id">${b.id}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Passenger</span><span class="ticket-value">${b.passenger_name}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Route</span><span class="ticket-value">${f.from} → ${f.to}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Flight</span><span class="ticket-value">${f.airline} · ${f.id}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Departure</span><span class="ticket-value">${f.departure_time} — ${new Date().toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'})}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Seats</span><span class="ticket-value">${b.seats} × ${f.class}</span></div>
+    <div class="ticket-row"><span class="ticket-label">Total Paid</span><span class="ticket-value" style="color:var(--success)">₹${(base + tax).toLocaleString('en-IN')}</span></div>`;
+
+  document.getElementById('success-modal').classList.add('open');
+}
+
+function closeSuccess() {
+  document.getElementById('success-modal').classList.remove('open');
+  searchFlights();
+}
+
+function showPage(page) {
+  document.getElementById('page-search').style.display = page === 'search' ? 'block' : 'none';
+  document.getElementById('page-bookings').style.display = page === 'bookings' ? 'block' : 'none';
+  document.querySelectorAll('nav button').forEach((b,i) => b.classList.toggle('active', (i===0&&page==='search')||(i===1&&page==='bookings')));
+  if (page === 'bookings') loadBookings();
+}
+
+async function loadBookings() {
+  const list = document.getElementById('bookings-list');
+  list.innerHTML = '<div class="loading"><div class="spinner"></div><span>Loading bookings...</span></div>';
+  try {
+    const res = await fetch('/api/bookings');
+    const data = await res.json();
+    if (!data.bookings || data.bookings.length === 0) {
+      list.innerHTML = '<div class="empty-state"><div class="icon">🎫</div><h3>No bookings yet</h3><p>Search and book a flight to see it here</p></div>';
+      return;
+    }
+    list.innerHTML = data.bookings.map(b => `
+      <div class="booking-item">
+        <div>
+          <div style="font-weight:700;font-size:1rem;margin-bottom:4px">${b.flight_id} · ${b.passenger_name}</div>
+          <div style="font-size:0.875rem;color:var(--text-muted)">${b.seats} seat(s) · Booked ${b.booked_at}</div>
+        </div>
+        <div style="text-align:right">
+          <div style="font-weight:800;font-size:1.1rem;margin-bottom:6px">₹${b.total_price.toLocaleString('en-IN')}</div>
+          <span class="booking-status status-${b.status}">${b.status}</span>
+        </div>
+      </div>`).join('');
+  } catch(e) {
+    list.innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><h3>Could not load bookings</h3></div>';
+  }
+}
+
+document.getElementById('booking-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+document.getElementById('success-modal').addEventListener('click', function(e) {
+  if (e.target === this) closeSuccess();
+});
+
+init();
+</script>
+</body>
+</html>
