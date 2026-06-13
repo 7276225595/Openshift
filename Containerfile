@@ -1,20 +1,38 @@
-FROM golang:1.21-alpine
+FROM golang:1.21-alpine AS builder
 
 WORKDIR /app
 
+# Copy go mod files first
+COPY go.mod go.sum ./
+RUN go mod download
+
+# Copy source
 COPY . .
 
-RUN CGO_ENABLED=0 GOOS=linux go build -mod=vendor -o app .
+# Build the binary
+RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o app .
 
+# Final stage
 FROM alpine:latest
 
 RUN apk --no-cache add ca-certificates
 
-WORKDIR /root/
+# Create a non-root user (UID 1001 is allowed in OpenShift)
+RUN adduser -D -u 1001 appuser
 
-# Copy both the app binary AND the static folder
-COPY --from=0 /app/app .
-COPY --from=0 /app/static ./static
+WORKDIR /home/appuser
+
+# Copy binary
+COPY --from=builder /app/app .
+
+# Copy static files
+COPY --from=builder /app/static ./static
+
+# Set permissions
+RUN chown -R appuser:appuser /home/appuser && chmod +x /home/appuser/app
+
+# Switch to non-root user
+USER appuser
 
 EXPOSE 8080
 

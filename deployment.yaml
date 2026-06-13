@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flight-booking
+  labels:
+    app: flight-booking
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: flight-booking
+  template:
+    metadata:
+      labels:
+        app: flight-booking
+    spec:
+      containers:
+        - name: flight-booking
+          image: quay.io/vishal_lokhande4993/my_first_repo:v4
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
